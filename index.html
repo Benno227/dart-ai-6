@@ -1,0 +1,612 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#080b0a">
+<title>DART AI 5.0</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #080b0a;
+  color: white;
+  font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+.screen {
+  display: none;
+  min-height: 100vh;
+}
+
+.screen.active {
+  display: flex;
+}
+
+/* EINSTELLUNGEN */
+
+#settings {
+  flex-direction: column;
+  justify-content: center;
+  padding: 25px;
+  max-width: 500px;
+  margin: auto;
+  width: 100%;
+}
+
+.logo {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.logo h1 {
+  font-size: 38px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.logo span {
+  color: #a4ff42;
+}
+
+.logo p {
+  color: #849087;
+  margin-top: 8px;
+  letter-spacing: 3px;
+  font-size: 11px;
+}
+
+.group {
+  margin-bottom: 18px;
+}
+
+.group label {
+  display: block;
+  color: #a4ff42;
+  font-size: 12px;
+  margin-bottom: 9px;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+input, select {
+  width: 100%;
+  padding: 15px;
+  background: #171d19;
+  color: white;
+  border: 1px solid #303b32;
+  border-radius: 12px;
+  outline: none;
+}
+
+input:focus, select:focus {
+  border-color: #a4ff42;
+}
+
+.start {
+  width: 100%;
+  padding: 18px;
+  border: 0;
+  border-radius: 14px;
+  background: #a4ff42;
+  color: #10150d;
+  font-weight: 900;
+  letter-spacing: 2px;
+  margin-top: 15px;
+}
+
+.status {
+  text-align: center;
+  font-size: 12px;
+  color: #87918a;
+  margin-top: 15px;
+}
+
+/* SPIEL */
+
+#game {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  flex-direction: column;
+  background: black;
+}
+
+#camera {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center center;
+  background: #080b0a;
+}
+
+.overlay {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 20px 14px;
+  pointer-events: none;
+}
+
+.score-panel {
+  background: rgba(5,10,7,.82);
+  border: 1px solid rgba(164,255,66,.35);
+  border-radius: 18px;
+  padding: 14px;
+  backdrop-filter: blur(12px);
+  text-align: center;
+  max-width: 270px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.player {
+  color: #a4ff42;
+  font-size: 13px;
+  letter-spacing: 2px;
+  font-weight: bold;
+}
+
+.remaining {
+  font-size: clamp(65px, 17vw, 100px);
+  font-weight: 900;
+  line-height: 1.1;
+  margin: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.mode {
+  color: #9da69f;
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.bottom-panel {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 8px;
+}
+
+.info {
+  background: rgba(5,10,7,.85);
+  padding: 11px;
+  border-radius: 13px;
+  backdrop-filter: blur(10px);
+  flex: 1;
+  text-align: center;
+}
+
+.info small {
+  color: #a4ff42;
+  display: block;
+  font-size: 9px;
+  margin-bottom: 5px;
+  letter-spacing: 1px;
+}
+
+.info strong {
+  font-size: 22px;
+}
+
+/* LIVE ZOOM */
+
+.zoom-control {
+  position: absolute;
+  z-index: 5;
+  top: 160px;
+  right: 12px;
+  width: 145px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(5,10,7,.88);
+  border: 1px solid rgba(164,255,66,.4);
+  pointer-events: auto;
+}
+
+.zoom-control label {
+  display: block;
+  color: #a4ff42;
+  font-size: 10px;
+  margin-bottom: 8px;
+}
+
+.zoom-control input {
+  width: 100%;
+  padding: 0;
+  accent-color: #a4ff42;
+  border: 0;
+}
+
+.zoom-control span {
+  display: block;
+  text-align: right;
+  font-size: 13px;
+  color: white;
+  margin-top: 5px;
+}
+
+.camera-status {
+  color: #a4ff42;
+  font-size: 10px;
+  margin-top: 5px;
+}
+
+/* MOBILE */
+
+@media(max-width:380px) {
+  .remaining {
+    font-size: 65px;
+  }
+
+  .zoom-control {
+    width: 125px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- EINSTELLUNGEN -->
+
+<section id="settings" class="screen active">
+
+  <div class="logo">
+    <h1>DART <span>AI</span></h1>
+    <p>VERSION 5.0</p>
+  </div>
+
+  <div class="group">
+    <label>SPIELMODUS</label>
+    <select id="gameMode">
+      <option value="501">501</option>
+      <option value="301">301</option>
+      <option value="701">701</option>
+    </select>
+  </div>
+
+  <div class="group">
+    <label>SPIELERANZAHL</label>
+    <select id="playerCount">
+      <option value="1">1 Spieler</option>
+      <option value="2">2 Spieler</option>
+      <option value="3">3 Spieler</option>
+      <option value="4">4 Spieler</option>
+    </select>
+  </div>
+
+  <div class="group">
+    <label>SPIELERNAME</label>
+    <input id="player1" value="Spieler 1" maxlength="20">
+  </div>
+
+  <div class="group">
+    <label>DOUBLE OUT</label>
+    <select id="doubleOut">
+      <option value="yes">Aktiviert</option>
+      <option value="no">Deaktiviert</option>
+    </select>
+  </div>
+
+  <button class="start" id="startButton">
+    SPIEL STARTEN →
+  </button>
+
+  <p class="status" id="cameraStatus">
+    Kamera wird beim Spielstart aktiviert.
+  </p>
+
+</section>
+
+<!-- SPIELANSICHT -->
+
+<section id="game" class="screen">
+
+  <video id="camera" autoplay muted playsinline></video>
+
+  <!-- ZOOM DIREKT IM SPIEL -->
+
+  <div class="zoom-control">
+
+    <label>KAMERA ZOOM</label>
+
+    <input
+      id="liveZoom"
+      type="range"
+      min="1"
+      max="4"
+      step="0.1"
+      value="1"
+    >
+
+    <span id="liveZoomValue">1.0x</span>
+
+    <div class="camera-status" id="zoomStatus">
+      LIVE KAMERA
+    </div>
+
+  </div>
+
+  <div class="overlay">
+
+    <div class="score-panel">
+
+      <div class="player" id="activePlayer">
+        SPIELER 1
+      </div>
+
+      <div class="remaining" id="remaining">
+        501
+      </div>
+
+      <div class="mode" id="modeLabel">
+        501 DOUBLE OUT
+      </div>
+
+    </div>
+
+    <div class="bottom-panel">
+
+      <div class="info">
+        <small>GEWORFENE PUNKTE</small>
+        <strong id="thrown">0</strong>
+      </div>
+
+      <div class="info">
+        <small>RESTSCORE</small>
+        <strong id="lastScore">501</strong>
+      </div>
+
+    </div>
+
+  </div>
+
+</section>
+
+<script>
+
+let stream = null;
+let cameraTrack = null;
+let players = [];
+let currentPlayer = 0;
+let startingScore = 501;
+let doubleOutEnabled = true;
+
+let hardwareZoom = false;
+let minZoom = 1;
+let maxZoom = 4;
+let zoomStep = 0.1;
+
+const camera = document.getElementById("camera");
+const liveZoom = document.getElementById("liveZoom");
+const liveZoomValue = document.getElementById("liveZoomValue");
+const zoomStatus = document.getElementById("zoomStatus");
+
+const settings = document.getElementById("settings");
+const game = document.getElementById("game");
+
+document.getElementById("startButton")
+.addEventListener("click", startGame);
+
+// SPIEL STARTEN
+
+async function startGame() {
+
+  const button = document.getElementById("startButton");
+  const status = document.getElementById("cameraStatus");
+
+  button.disabled = true;
+  button.textContent = "KAMERA WIRD GESTARTET ...";
+
+  try {
+
+    stream = await navigator.mediaDevices.getUserMedia({
+
+      audio: false,
+
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
+      }
+
+    });
+
+    cameraTrack = stream.getVideoTracks()[0];
+
+    camera.srcObject = stream;
+
+    await camera.play();
+
+    configureZoom();
+
+    startingScore = Number(
+      document.getElementById("gameMode").value
+    );
+
+    doubleOutEnabled =
+      document.getElementById("doubleOut").value === "yes";
+
+    const count = Number(
+      document.getElementById("playerCount").value
+    );
+
+    players = [];
+
+    for (let i = 0; i < count; i++) {
+
+      let name = i === 0
+        ? document.getElementById("player1").value.trim()
+        : "Spieler " + (i + 1);
+
+      players.push({
+        name: name || "Spieler " + (i + 1),
+        score: startingScore
+      });
+
+    }
+
+    currentPlayer = 0;
+
+    updateDisplay();
+
+    settings.classList.remove("active");
+    game.classList.add("active");
+
+  } catch (error) {
+
+    status.textContent =
+      "Kamerafehler: " + error.message;
+
+    button.disabled = false;
+    button.textContent = "ERNEUT VERSUCHEN";
+
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+      stream = null;
+    }
+
+  }
+
+}
+
+// ZOOM KONFIGURIEREN
+
+function configureZoom() {
+
+  const capabilities =
+    cameraTrack.getCapabilities?.();
+
+  hardwareZoom = !!capabilities?.zoom;
+
+  if (hardwareZoom) {
+
+    minZoom = capabilities.zoom.min;
+    maxZoom = capabilities.zoom.max;
+    zoomStep = capabilities.zoom.step || 0.1;
+
+  } else {
+
+    minZoom = 1;
+    maxZoom = 4;
+    zoomStep = 0.1;
+
+  }
+
+  liveZoom.min = minZoom;
+  liveZoom.max = maxZoom;
+  liveZoom.step = zoomStep;
+
+  liveZoom.value = minZoom;
+
+  liveZoomValue.textContent =
+    Number(minZoom).toFixed(1) + "x";
+
+  applyZoom(Number(liveZoom.value));
+
+}
+
+// LIVE ZOOM
+
+liveZoom.addEventListener("input", () => {
+
+  const value = Number(liveZoom.value);
+
+  liveZoomValue.textContent =
+    value.toFixed(1) + "x";
+
+  applyZoom(value);
+
+});
+
+async function applyZoom(value) {
+
+  if (!cameraTrack) return;
+
+  if (hardwareZoom) {
+
+    try {
+
+      await cameraTrack.applyConstraints({
+        advanced: [{
+          zoom: value
+        }]
+      });
+
+      camera.style.transform = "scale(1)";
+
+      zoomStatus.textContent = "HARDWARE ZOOM";
+
+      return;
+
+    } catch (error) {
+
+      zoomStatus.textContent = "DIGITAL ZOOM";
+
+    }
+
+  }
+
+  camera.style.transform = `scale(${value})`;
+
+  zoomStatus.textContent = "DIGITAL ZOOM";
+
+}
+
+// PUNKTEANZEIGE
+
+function updateDisplay() {
+
+  const player = players[currentPlayer];
+
+  document.getElementById("activePlayer").textContent =
+    player.name.toUpperCase();
+
+  document.getElementById("remaining").textContent =
+    player.score;
+
+  document.getElementById("lastScore").textContent =
+    player.score;
+
+  document.getElementById("modeLabel").textContent =
+    startingScore +
+    (doubleOutEnabled ? " DOUBLE OUT" : "");
+
+  document.getElementById("thrown").textContent = "0";
+
+}
+
+// KAMERA FREIGEBEN
+
+window.addEventListener("pagehide", () => {
+
+  if (stream) {
+
+    stream.getTracks().forEach(track => track.stop());
+
+  }
+
+});
+
+</script>
+
+</body>
+</html>
